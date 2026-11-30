@@ -1,0 +1,49 @@
+{
+  "version": "1.0",
+  "description": "Synthetic authorization policy for the local PKI-PQC signing proof of concept.",
+  "identities": {
+    "alice-clerk": {
+      "role": "case_officer",
+      "active": true
+    },
+    "bob-approver": {
+      "role": "approver",
+      "active": true
+    },
+    "carol-signer": {
+      "role": "authorized_signer",
+      "active": true
+    },
+    "lab-admin": {
+      "role": "security_admin",
+      "active": true
+    }
+  },
+  "roles": {
+    "case_officer": ["case:read", "case:update", "signing-intent:create"],
+    "approver": ["case:read", "case:approve"],
+    "authorized_signer": ["case:read", "signing-intent:create", "document:sign"],
+    "security_admin": ["policy:read", "audit:read"]
+  },
+  "workflow": {
+    "required_state_for_signing": "approved",
+    "allowed_document_types": ["administrative-document"],
+    "require_document_hash": true
+  },
+  "delegations": [
+    {
+      "id": "delegate-demo-001",
+      "delegator": "carol-signer",
+      "delegate": "alice-clerk",
+      "permission": "document:sign",
+      "case_ids": ["DEMO-0001"],
+      "active": true,
+      "not_before": "2026-01-01T00:00:00Z",
+      "expires_at": "2027-01-01T00:00:00Z"
+    }
+  ],
+  "limits": {
+    "intent_lifetime_seconds": 300,
+    "nonce_bytes": 16
+  }
+}
