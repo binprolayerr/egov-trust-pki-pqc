@@ -11,7 +11,7 @@ python3 src/signing_poc.py authorize --actor carol-signer --case-id DEMO-0001 \
 python3 src/signing_poc.py create-intent --actor carol-signer --case-id DEMO-0001 \
   --workflow-state approved --document build/demo-document.txt
 
-if python3 src/signing_poc.py authorize --actor alice-clerk --case-id DEMO-0001 \
+if python3 src/signing_poc.py authorize --actor lab-admin --case-id DEMO-0001 \
   --workflow-state approved --document build/demo-document.txt; then
   echo "ERROR: unauthorized actor unexpectedly received direct signing permission"
   exit 1
