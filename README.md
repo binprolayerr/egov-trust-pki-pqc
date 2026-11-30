@@ -1,46 +1,67 @@
-# EGOV TRUST PKI PQC 
+# EGOV TRUST PKI PQC
 
-**Phạm vi:** kiến trúc, mô hình mối đe dọa, ánh xạ tiêu chuẩn, phòng lab PKI thử nghiệm (CA/RA, OCSP, TSA) và danh mục khóa/bí mật.
+**Phạm vi:** kiến trúc, threat model, ánh xạ tiêu chuẩn, phòng lab PKI thử nghiệm (CA/RA, OCSP, TSA), authorization/delegation PoC, signing intent và danh mục khóa/bí mật.
 
-> Đây là bản thử nghiệm chứng minh khái niệm (PoC) cục bộ phục vụ mục đích giáo dục, chỉ sử dụng các danh tính giả lập và khóa thử nghiệm. Đây không phải là một CA thực tế (production), dịch vụ tin cậy đủ điều kiện hay bằng chứng có giá trị pháp lý.
+> Đây là PoC cục bộ phục vụ mục đích giáo dục, chỉ sử dụng danh tính giả lập và khóa thử nghiệm. Không phải CA production, dịch vụ tin cậy đủ điều kiện hay hệ thống có giá trị pháp lý.
 
 ## Yêu cầu hệ thống
 
-- OpenSSL 3.x trở lên (các script sử dụng các lệnh X.509, CMS, OCSP và dấu thời gian được hỗ trợ rộng rãi).
-- Bash, `openssl`, `awk`, `grep`, `sed`, `date`, `mkdir`, `chmod`.
-- Tùy chọn: SoftHSM2 + OpenSC (`softhsm2-util`, `pkcs11-tool`) cho bài thực hành PKCS#11.
-- Khuyên dùng Linux, macOS hoặc WSL2. Không chạy các shell script trên Windows CMD/PowerShell.
+- OpenSSL 3.x trở lên.
+- Bash và các tiện ích hệ thống thông dụng.
+- Python 3.9+ (thư viện chuẩn) cho authorization PoC.
+- Tùy chọn: SoftHSM2 + OpenSC (`softhsm2-util`, `pkcs11-tool`).
+- Khuyên dùng Linux, macOS hoặc WSL2.
 
-## Bắt đầu nhanh
+## Bắt đầu nhanh — PKI
 
-~~~bash
+```bash
 git clone https://github.com/binprolayerr/egov-trust-pki-pqc
+cd egov-trust-pki-pqc
 chmod +x scripts/*.sh
 ./scripts/00-check-prereqs.sh
 ./scripts/01-build-pki-lab.sh
 ./scripts/02-test-pki-lab.sh
-~~~
+```
 
-Phòng lab sẽ tạo ra CA cục bộ, yêu cầu RA, chứng chỉ người ký, bộ phản hồi OCSP, chứng chỉ TSA, chữ ký CMS và phản hồi dấu thời gian trong thư mục `build/`. Cơ sở dữ liệu CA và các khóa bí mật được thiết kế để lưu trữ cục bộ và có thể xóa bỏ dễ dàng.
+## Authorization và signing intent
 
-Để dọn dẹp toàn bộ dữ liệu đã tạo:
+Chính sách mẫu nằm trong `config/authorization-policy.json`; mã PoC nằm trong `src/signing_poc.py`.
 
-~~~bash
+```bash
+mkdir -p build
+printf 'Synthetic administrative document\nCase: DEMO-0001\nVersion: 1\n' > build/demo-document.txt
+python3 src/signing_poc.py authorize --actor carol-signer --case-id DEMO-0001 --workflow-state approved --document build/demo-document.txt
+python3 src/signing_poc.py create-intent --actor carol-signer --case-id DEMO-0001 --workflow-state approved --document build/demo-document.txt
+./scripts/05-test-authorization-signing.sh
+```
+
+Signing intent ghi lại actor, case ID, SHA-256 tài liệu, workflow state, nonce, expiry và policy version. Đây là PoC; actor nhập qua CLI chưa được xác thực bởi IdP, nonce chưa có cơ chế tiêu thụ một lần và intent chưa được ký mật mã.
+
+## SoftHSM2 / PKCS#11
+
+```bash
+./scripts/03-softhsm-smoke.sh
+./scripts/04-setup-signing-token.sh
+```
+
+Các script tạo software token và khóa thử nghiệm. SoftHSM2 không phải HSM vật lý; khóa token hiện chưa được nối thành dịch vụ ký từ xa đầu-cuối với signing intent.
+
+## Cấu trúc repository
+
+- `config/openssl/` — cấu hình OpenSSL cho CA và TSA.
+- `config/authorization-policy.json` — danh tính giả lập, role, permission, workflow và delegation.
+- `src/signing_poc.py` — kiểm tra authorization và tạo signing intent.
+- `scripts/` — script kiểm tra prereq, dựng PKI, kiểm thử, tạo token và dọn dẹp.
+- `docs/architecture.md` — kiến trúc và luồng tin cậy.
+- `docs/threat-model.md` — tài sản, STRIDE, biện pháp giảm thiểu và rủi ro tồn dư.
+- `docs/standards-map.md` — ánh xạ tiêu chuẩn và phạm vi triển khai.
+- `docs/key-inventory.md` — danh mục khóa/bí mật và cấp độ bảo vệ.
+- `docs/runbook.md` — hướng dẫn cài đặt, chạy và khắc phục sự cố.
+
+## Dọn dẹp
+
+```bash
 ./scripts/99-clean.sh
-~~~
+```
 
-## Cấu trúc kho lưu trữ
-
-- `docs/architecture.md` — các tác nhân, thành phần, ranh giới tin cậy, luồng dữ liệu và các bất biến bảo mật.
-- `docs/threat-model.md` — tài sản, mối đe dọa, biện pháp giảm thiểu và rủi ro tồn dư.
-- `docs/standards-map.md` — các tiêu chuẩn và ranh giới triển khai.
-- `docs/key-inventory.md` — danh mục đầu vào bí mật và các cấp độ bảo vệ H0–H3.
-- `docs/runbook.md` — hướng dẫn cài đặt, kiểm thử và khắc phục sự cố có thể tái lập.
-- `config/openssl/` — cấu hình OpenSSL cho CA, OCSP và TSA.
-- `scripts/` — các script xây dựng, kiểm thử và dọn dẹp phòng lab mang tính xác định.
-- `tests/` — kết quả kỳ vọng của phòng lab và danh sách kiểm tra nghiệm thu thủ công.
-- `evidence/` — dành riêng cho nhật ký kiểm thử và ảnh chụp màn hình đã được làm sạch thông tin nhạy cảm; không commit khóa bí mật.
-
-## Ranh giới bảo mật
-
-Thư mục `build/` được Git bỏ qua (ignore). Thư mục này chứa các khóa bí mật thử nghiệm, trạng thái cơ sở dữ liệu CA và các tạo phẩm được sinh ra. Chỉ commit mã nguồn/cấu hình/tài liệu và các bằng chứng kiểm thử đã được làm sạch dữ liệu nhạy cảm.
+Thư mục `build/` chứa khóa bí mật và dữ liệu sinh ra, được Git ignore. Không commit khóa, PIN hoặc dữ liệu thật.
