@@ -1,17 +1,22 @@
-# Tuần 1 — Ánh xạ tiêu chuẩn
+# Ánh xạ tiêu chuẩn PKI-PQC
 
-Bảng ánh xạ này xác định các tiêu chuẩn liên quan. 
+Bảng ánh xạ xác định các tiêu chuẩn liên quan và ranh giới triển khai trong PoC. Việc liệt kê một tiêu chuẩn không đồng nghĩa dự án đã triển khai hoặc đạt chứng nhận theo tiêu chuẩn đó.
 
-| Tài liệu tham chiếu | Mức độ liên quan | Xử lý trong Tuần 1 |
+| Tài liệu tham chiếu | Mức độ liên quan | Phạm vi trong repository |
 |---|---|---|
-| X.509 / RFC 5280 | Hồ sơ chứng chỉ và đường dẫn chứng thực | Chứng chỉ CA thử nghiệm và người ký; xác thực chuỗi |
-| RFC 6960 | Giao thức trạng thái chứng chỉ trực tuyến (OCSP) | Phản hồi `good` đã được ký cho chứng chỉ trong phòng lab |
-| RFC 3161 | Giao thức Dấu thời gian (Time-Stamp Protocol) | TSA cấp phát mã thông báo (token); máy khách xác minh token |
-| RFC 5652 (CMS) | Cú pháp Thông điệp Mật mã (Cryptographic Message Syntax) | Chữ ký tách rời (detached signature) CMS dùng làm đầu vào cho dấu thời gian |
-| RFC 8017 | Đặc tả mật mã RSA | Sử dụng RSA cho các khóa CA/người ký/TSA thử nghiệm cổ điển |
-| RFC 8410 | Định danh X.509 cho Ed25519/Ed448 | Phương án thay thế cổ điển gọn nhẹ tiềm năng; không bắt buộc trong các script Tuần 1 |
-| FIPS 204 | ML-DSA | Định hướng PQC từ đề xuất; việc triển khai/đo lường hiệu năng (benchmark) hoãn sang Tuần 3 |
-| FIPS 205 | SLH-DSA | Định hướng chữ ký dài hạn bổ sung trong tương lai |
-| RFC 9881 / RFC 9882 | ML-DSA trong X.509 / CMS (tài liệu tham chiếu của đề xuất) | Theo dõi tính tương thích trong phần việc PQC sau này; không mặc định rằng OpenSSL đã cài đặt hỗ trợ sẵn |
-| PKCS#11 | Giao diện token cho các đối tượng/tác vụ mật mã | Bài kiểm tra nhanh (smoke test) SoftHSM2/OpenSC tùy chọn; tích hợp ký từ xa hoãn lại sau |
-| Tài liệu OpenSSL | Tham chiếu triển khai phòng lab | Ghi lại chính xác `openssl version -a`; sử dụng các tính năng dòng lệnh sẵn có trên máy |
+| X.509 / RFC 5280 | Hồ sơ chứng chỉ và đường dẫn chứng thực | CA thử nghiệm và xác thực chuỗi |
+| RFC 6960 | OCSP | Phản hồi trạng thái chứng chỉ được ký trong lab |
+| RFC 3161 | Time-Stamp Protocol | TSA cấp token và máy khách xác minh |
+| RFC 5652 (CMS) | Cryptographic Message Syntax | Chữ ký CMS tách rời làm đầu vào dấu thời gian |
+| RFC 8017 | RSA | Khóa RSA thử nghiệm |
+| RFC 8410 | Ed25519/Ed448 trong X.509 | Tham chiếu thuật toán cổ điển; chưa bắt buộc trong script |
+| FIPS 204 | ML-DSA | Định hướng PQC; triển khai/đánh giá ở giai đoạn sau |
+| FIPS 205 | SLH-DSA | Định hướng chữ ký dài hạn |
+| RFC 9881 / RFC 9882 | ML-DSA trong X.509/CMS | Theo dõi khả năng tương thích; không giả định OpenSSL cài sẵn hỗ trợ |
+| PKCS#11 | API truy cập token và thao tác mật mã | Smoke test SoftHSM2 và tạo khóa RSA trong token |
+| OAuth 2.0 / OpenID Connect | Liên kết danh tính và cấp token | Chưa triển khai; actor trong CLI hiện là danh tính giả lập |
+| RBAC | Phân quyền theo vai trò | Policy JSON ánh xạ identity → role → permission |
+| Authorization delegation | Ủy quyền giới hạn quyền | PoC kiểm tra delegator/delegate, permission, case ID và thời hạn |
+| Signing intent | Ràng buộc ý định ký với tài liệu | JSON ghi hash, actor, case, nonce, expiry và policy version; chưa có chuẩn giao thức riêng được khẳng định |
+| OpenSSL documentation | Tham chiếu triển khai | Ghi nhận phiên bản OpenSSL thực tế khi chạy lab |
+
