@@ -1,73 +1,61 @@
 # Sổ tay vận hành lab PKI-PQC
 
-## Chế độ lab được hỗ trợ
+## Môi trường
+Linux/macOS/WSL2; OpenSSL 3.x; Bash; Python 3.9+. Week 3 cần OpenSSL build có native ML-KEM, ML-DSA và SLH-DSA (khuyến nghị 3.5+). OpenSSL 3.x không mặc nhiên có PQC. RA hiện chỉ là bước phê duyệt mô phỏng; authorization Week 2 dùng danh tính giả lập, chưa có IdP/OIDC.
 
-Kiểm thử cục bộ trên Linux, macOS hoặc WSL2. Week 1 sử dụng CA/OCSP/TSA của OpenSSL. RA được mô phỏng bằng bước phê duyệt cục bộ, không phải dịch vụ RA độc lập. Phần authorization Week 2 là PoC Python dùng danh tính giả lập; chưa có IdP/OIDC thật.
-
-## Yêu cầu
-
-- OpenSSL 3.x trở lên và Bash.
-- Python 3.9+ (chỉ dùng thư viện chuẩn) cho authorization PoC.
-- Tùy chọn: SoftHSM2 và OpenSC `pkcs11-tool`.
-
-## Week 1: xây dựng và kiểm thử PKI
-
+## Week 1 — PKI
 ```bash
 ./scripts/00-check-prereqs.sh
 ./scripts/01-build-pki-lab.sh
 ./scripts/02-test-pki-lab.sh
-```
-
-Dữ liệu sinh ra nằm trong `build/`, bao gồm CA database, khóa thử nghiệm, chứng chỉ, CMS, OCSP và TSA artifacts. Thư mục này được Git ignore.
-
-## Week 1: smoke test SoftHSM2
-
-Cài SoftHSM2 và OpenSC theo trình quản lý gói hệ điều hành, sau đó:
-
-```bash
 ./scripts/03-softhsm-smoke.sh
 ```
+Artifacts và khóa thử nghiệm nằm trong build/; SoftHSM2 là software token, không phải HSM vật lý.
 
-Đây chỉ là kiểm tra token software hoạt động, không chứng minh bảo vệ phần cứng.
-
-## Week 2: authorization và signing intent
-
-Chính sách mẫu nằm tại `config/authorization-policy.json`. Tạo tài liệu thử nghiệm và chạy:
-
+## Week 2 — Authorization / signing intent
 ```bash
 mkdir -p build
 printf 'Synthetic administrative document\nCase: DEMO-0001\nVersion: 1\n' > build/demo-document.txt
 python3 src/signing_poc.py authorize --actor carol-signer --case-id DEMO-0001 --workflow-state approved --document build/demo-document.txt
 python3 src/signing_poc.py create-intent --actor carol-signer --case-id DEMO-0001 --workflow-state approved --document build/demo-document.txt
-```
-
-Signing intent mặc định được ghi tại `build/signing-intent.json`. Nó chứa SHA-256 của tài liệu, actor, case ID, kết quả authorization, nonce, thời hạn và policy version.
-
-Chạy bộ kiểm thử:
-
-```bash
-chmod +x scripts/*.sh
 ./scripts/05-test-authorization-signing.sh
-```
-
-Kiểm thử gồm quyền ký hợp lệ, tạo intent, từ chối người không có quyền ký trực tiếp và từ chối workflow chưa approved. Policy có delegation mẫu cho `alice-clerk` trên case `DEMO-0001`; có thể kiểm tra bằng cách truyền actor đó. Delegation chỉ minh họa kiểm tra quyền, không phải quy trình quản trị ủy quyền production.
-
-## Khởi tạo token ký SoftHSM2
-
-```bash
 ./scripts/04-setup-signing-token.sh
 ```
+Actor CLI chưa được xác thực bởi IdP; nonce chưa được lưu/tiêu thụ một lần; intent chưa được ký mật mã; SoftHSM key chưa nối vào remote signing flow.
 
-Có thể override PIN và đường dẫn module bằng biến môi trường `SOFTHSM_USER_PIN`, `SOFTHSM_SO_PIN`, `PKCS11_MODULE`. Giá trị mặc định chỉ dùng cho lab. Không commit PIN. Script tạo RSA-2048 test key trong token. Token này chưa được tích hợp với lệnh tạo signing intent thành một dịch vụ remote signing đầu-cuối.
+## Week 3 — PQC functional lab
 
-## Khắc phục sự cố
+Ba thuật toán được thực thi là ML-KEM-768 (FIPS 203), ML-DSA-65 (FIPS 204) và SLH-DSA-SHA2-128s (FIPS 205). FN-DSA/FIPS 206 và HQC không được giả lập hoặc tuyên bố đã chuẩn hóa.
 
-- `Unknown option -addext`: dùng OpenSSL mới (khuyên dùng 3.x).
-- OCSP báo `unknown`: kiểm tra chứng chỉ có được cấp bởi CA lab và `build/pki/db/index.txt` tồn tại.
-- TSA verification thất bại: kiểm tra EKU `timeStamping` và CA thử nghiệm.
-- Không tìm thấy `libsofthsm2.so`: tìm module trên hệ thống và đặt `PKCS11_MODULE=/path/to/libsofthsm2.so`.
-- Token đã tồn tại: chạy `./scripts/99-clean.sh` để xóa toàn bộ dữ liệu lab rồi khởi tạo lại. Lệnh này xóa mọi dữ liệu trong build/.
+```bash
+chmod +x scripts/06-pqc-lab.sh
+./scripts/06-pqc-lab.sh
+./scripts/06-pqc-lab.sh --iterations 10
+OPENSSL=/path/to/openssl ./scripts/06-pqc-lab.sh --iterations 5
+```
+
+Runner sinh khóa, thực hiện KEM encaps/decaps, ký/xác minh và negative tests. JSON và artifacts nằm trong build/pqc/results.json và build/pqc/; không commit khóa.
+
+**Kết quả kỳ vọng**
+- ML-KEM: shared secret gửi/nhận trùng nhau. Ciphertext hợp lệ về độ dài nhưng bị sửa phải đi qua implicit rejection và sinh secret khác; không đòi API báo lỗi rõ ràng.
+- ML-DSA và SLH-DSA: chữ ký nguyên vẹn verify thành công; sửa message hoặc signature phải bị từ chối.
+- Thời gian báo median của các lần chạy trên máy hiện tại, không phải benchmark công bằng giữa các máy.
+- Kích thước PEM là kích thước container, không phải raw FIPS size.
+
+Nếu thuật toán không hỗ trợ, kiểm tra:
+```bash
+openssl version
+openssl list -kem-algorithms
+openssl list -signature-algorithms
+```
+
+**Ranh giới:** ML-KEM không xác thực peer; hybrid KEM không tự mang lại PQ authentication. Functional pass không phải FIPS validation, constant-time/side-channel assurance, X.509/CMS interoperability hay production readiness. Week 3 chưa thay CA/TSA RSA, chưa phát hành PQ certificate, chưa tích hợp PQ signing vào signing intent hoặc PKCS#11.
+
+## Dọn dẹp
+```bash
+./scripts/99-clean.sh
+```
+Lệnh xóa toàn bộ build/, chỉ chạy khi chấp nhận mất artifacts.
 
 ## Giới hạn bảo mật
-
-CLI nhận actor từ tham số người vận hành cung cấp; không thực hiện authentication. Nonce được sinh ra nhưng chưa được lưu trạng thái/tiêu thụ một lần. Signing intent chưa được ký mật mã. Không dùng PoC này để ký tài liệu thật hoặc làm dịch vụ production.
+Chỉ dùng danh tính, tài liệu và khóa thử nghiệm. Không dùng cho tài liệu thật hoặc dịch vụ production.

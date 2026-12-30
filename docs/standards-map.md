@@ -1,22 +1,35 @@
 # Ánh xạ tiêu chuẩn PKI-PQC
 
-Bảng ánh xạ xác định các tiêu chuẩn liên quan và ranh giới triển khai trong PoC. Việc liệt kê một tiêu chuẩn không đồng nghĩa dự án đã triển khai hoặc đạt chứng nhận theo tiêu chuẩn đó.
+Liệt kê tiêu chuẩn không đồng nghĩa repository đã triển khai đầy đủ hoặc được chứng nhận.
 
-| Tài liệu tham chiếu | Mức độ liên quan | Phạm vi trong repository |
+| Tài liệu | Chức năng | Phạm vi hiện tại |
 |---|---|---|
-| X.509 / RFC 5280 | Hồ sơ chứng chỉ và đường dẫn chứng thực | CA thử nghiệm và xác thực chuỗi |
-| RFC 6960 | OCSP | Phản hồi trạng thái chứng chỉ được ký trong lab |
-| RFC 3161 | Time-Stamp Protocol | TSA cấp token và máy khách xác minh |
-| RFC 5652 (CMS) | Cryptographic Message Syntax | Chữ ký CMS tách rời làm đầu vào dấu thời gian |
-| RFC 8017 | RSA | Khóa RSA thử nghiệm |
-| RFC 8410 | Ed25519/Ed448 trong X.509 | Tham chiếu thuật toán cổ điển; chưa bắt buộc trong script |
-| FIPS 204 | ML-DSA | Định hướng PQC; triển khai/đánh giá ở giai đoạn sau |
-| FIPS 205 | SLH-DSA | Định hướng chữ ký dài hạn |
-| RFC 9881 / RFC 9882 | ML-DSA trong X.509/CMS | Theo dõi khả năng tương thích; không giả định OpenSSL cài sẵn hỗ trợ |
-| PKCS#11 | API truy cập token và thao tác mật mã | Smoke test SoftHSM2 và tạo khóa RSA trong token |
-| OAuth 2.0 / OpenID Connect | Liên kết danh tính và cấp token | Chưa triển khai; actor trong CLI hiện là danh tính giả lập |
-| RBAC | Phân quyền theo vai trò | Policy JSON ánh xạ identity → role → permission |
-| Authorization delegation | Ủy quyền giới hạn quyền | PoC kiểm tra delegator/delegate, permission, case ID và thời hạn |
-| Signing intent | Ràng buộc ý định ký với tài liệu | JSON ghi hash, actor, case, nonce, expiry và policy version; chưa có chuẩn giao thức riêng được khẳng định |
-| OpenSSL documentation | Tham chiếu triển khai | Ghi nhận phiên bản OpenSSL thực tế khi chạy lab |
+| X.509 / RFC 5280 | Chứng chỉ, trust path | CA thử nghiệm cổ điển |
+| RFC 6960 | OCSP | Lab OCSP |
+| RFC 3161 | Timestamp | Lab TSA |
+| RFC 5652 | CMS | CMS thử nghiệm |
+| RFC 8017 | RSA | Khóa CA/TSA thử nghiệm |
+| FIPS 203 | ML-KEM | Week 3: ML-KEM-768 encaps/decaps, tamper test |
+| FIPS 204 | ML-DSA | Week 3: ML-DSA-65 sign/verify, context, negative tests |
+| FIPS 205 | SLH-DSA | Week 3: SLH-DSA-SHA2-128s sign/verify, negative tests |
+| FIPS 206 (đang phát triển) | FN-DSA | Chưa triển khai; không giả định chuẩn cuối/native support |
+| HQC-KEM | KEM dựa trên mã | Chưa triển khai |
+| RFC 9881 / RFC 9882 | ML-DSA trong X.509/CMS | Theo dõi; chưa phát hành PQ certificate/CMS |
+| PKCS#11 | API token | SoftHSM smoke test; chưa tích hợp PQC |
+| OAuth 2.0 / OIDC | Identity | Chưa triển khai |
+| RBAC / delegation | Authorization | Policy JSON PoC |
+| OpenSSL | Primitive implementation | PQC CLI lab yêu cầu build có hỗ trợ thuật toán |
 
+## Phân biệt quan trọng
+- ML-KEM thiết lập shared secret, không phải chữ ký và không tự xác thực peer.
+- ML-DSA và SLH-DSA là chữ ký, không thay KEM để thiết lập session secret.
+- Hybrid key establishment không tự động cung cấp PQ endpoint authentication.
+- Raw FIPS object size khác PEM/DER/X.509 size.
+- CLI pass không chứng minh FIPS validation, side-channel resistance, X.509/CMS interoperability hay production security.
+
+## Chuẩn và tài liệu chính
+- FIPS 203: https://doi.org/10.6028/NIST.FIPS.203
+- FIPS 204: https://doi.org/10.6028/NIST.FIPS.204
+- FIPS 205: https://doi.org/10.6028/NIST.FIPS.205
+- NIST PQC: https://csrc.nist.gov/projects/post-quantum-cryptography
+- OpenSSL pkeyutl: https://docs.openssl.org/3.5/man1/openssl-pkeyutl/
